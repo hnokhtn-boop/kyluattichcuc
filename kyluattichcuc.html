@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kỷ luật tích cực – Lựa chọn để trưởng thành</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f0fdf4; 
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(34, 197, 94, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(34, 197, 94, 0.05) 0%, transparent 20%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .rainbow-gradient {
+            background: linear-gradient(to right, #ef4444, #f97316, #eab308, #22c55e, #3b82f6, #6366f1, #a855f7);
+            height: 4px;
+            width: 100%;
+        }
+        .floating-icon {
+            position: fixed;
+            z-index: -1;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .correct-btn {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #22c55e !important;
+        }
+        .wrong-btn {
+            background-color: #fee2e2 !important;
+            color: #b91c1c !important;
+            border-color: #fca5a5 !important;
+        }
+        /* Style cho trạng thái đang lưu */
+        .saving-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Floating Background Elements -->
+    <div class="floating-icon text-6xl top-10 left-10">🌱</div>
+    <div class="floating-icon text-6xl bottom-10 right-10">🌈</div>
+    <div class="floating-icon text-5xl top-1/2 left-5">❤️</div>
+    <div class="floating-icon text-5xl top-20 right-20">⭐</div>
+    <div class="floating-icon text-4xl bottom-20 left-20">🌱</div>
+
+    <div id="game-container" class="relative max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-green-200">
+        <div class="rainbow-gradient"></div>
+        
+        <!-- Loading Overlay (Ẩn mặc định) -->
+        <div id="saving-loader" class="saving-overlay hidden">
+            <div class="text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-green-500 border-t-transparent mb-2"></div>
+                <p class="text-green-700 font-bold">Đang lưu kết quả vào bảng điểm...</p>
+            </div>
+        </div>
+
+        <!-- START SCREEN -->
+        <div id="start-screen" class="p-8 text-center">
+            <div class="text-6xl mb-4">🌱</div>
+            <h1 class="text-2xl md:text-3xl font-bold text-green-700 mb-4 uppercase">Kỷ luật tích cực – Lựa chọn để trưởng thành</h1>
+            <p class="text-gray-600 mb-6 italic text-sm md:text-base">Chào em! Hãy nhập tên để bắt đầu hành trình nhé.</p>
+            
+            <div class="max-w-sm mx-auto mb-8">
+                <label for="student-name" class="block text-left text-green-700 font-bold mb-2 ml-1">Họ và tên của em:</label>
+                <input type="text" id="student-name" placeholder="Ví dụ: Nguyễn Văn A" 
+                    class="w-full px-5 py-3 rounded-2xl border-2 border-green-100 focus:border-green-400 focus:outline-none text-lg shadow-sm">
+                <p id="name-error" class="text-red-500 text-sm mt-2 hidden">Vui lòng nhập tên trước khi bắt đầu!</p>
+            </div>
+
+            <button onclick="startGame()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-full transition-all transform hover:scale-105 shadow-lg">
+                BẮT ĐẦU TRÒ CHƠI ⭐
+            </button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz-screen" class="hidden p-8">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <p id="display-name" class="text-sm font-bold text-green-700 bg-green-50 px-3 py-1 rounded-full inline-block mb-1">Học sinh: ...</p>
+                    <div id="question-count" class="text-gray-500 text-xs font-semibold block">Câu hỏi: 1/20</div>
+                </div>
+                <span id="score-display" class="bg-green-100 text-green-700 py-1 px-3 rounded-full font-bold">Điểm: 0 🌱</span>
+            </div>
+            
+            <div class="mb-8">
+                <h2 id="question-text" class="text-xl font-bold text-gray-800 leading-relaxed">Câu hỏi ở đây?</h2>
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Options injected by JS -->
+            </div>
+
+            <div id="feedback" class="mt-6 p-4 rounded-xl hidden">
+                <p id="feedback-text" class="font-medium"></p>
+                <button id="next-btn" onclick="nextQuestion()" class="mt-4 bg-green-500 text-white py-2 px-6 rounded-lg font-bold hover:bg-green-600 transition-colors flex items-center gap-2">
+                    Tiếp tục ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="result-screen" class="hidden p-8 text-center">
+            <div id="result-icon" class="text-7xl mb-4">🏆</div>
+            <h2 class="text-3xl font-bold text-green-700 mb-2">HOÀN THÀNH!</h2>
+            <p id="final-student-name" class="text-xl text-green-600 font-bold mb-1">Chúc mừng em!</p>
+            <p id="final-score" class="text-2xl font-bold text-gray-700 mb-4">Em đạt: 0/20 điểm 🌱</p>
+            
+            <div class="bg-green-50 p-4 rounded-2xl mb-6 border border-green-200 flex items-center justify-center gap-2 text-green-700 font-bold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                Kết quả đã được tự động lưu vào trang tính!
+            </div>
+
+            <p id="result-message" class="text-lg text-green-600 font-medium mb-8 italic px-4"></p>
+
+            <div class="bg-blue-50 p-6 rounded-2xl text-left border border-blue-100 mb-8">
+                <h3 class="font-bold text-blue-700 mb-3 text-center uppercase text-sm">Suy ngẫm 🌈</h3>
+                <p class="text-gray-700 text-sm mb-2">1. Khi mắc lỗi, em muốn được đối xử như thế nào?</p>
+                <p class="text-gray-700 text-sm">2. Em sẽ thay đổi hành vi nào sau trò chơi này?</p>
+            </div>
+            
+            <button onclick="location.reload()" class="text-gray-400 underline text-sm hover:text-green-600">Chơi lại từ đầu</button>
+        </div>
+    </div>
+
+    <!-- Hidden Form and Iframe for Background Submission -->
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="if(submitted) { handleAfterSubmit(); }"></iframe>
+    <form id="google-form" action="https://docs.google.com/forms/d/e/1FAIpQLSe5wkMvpak4ZIAGBVnsgLtIH3qzSLU_4RmH_IL1UCVnedeYNQ/formResponse" 
+          method="post" target="hidden_iframe" class="hidden">
+        <!-- Entry IDs matches the provided URL: 1120339594 (Name) and 927155518 (Score) -->
+        <input type="hidden" name="entry.1120339594" id="form-name">
+        <input type="hidden" name="entry.927155518" id="form-score">
+    </form>
+
+    <script>
+        const questions = [
+            { q: "Kỷ luật tích cực là gì?", options: ["La mắng để HS sợ", "Phạt nặng để răn đe", "Giúp HS hiểu và sửa lỗi", "Bỏ qua vi phạm"], correct: 2, rationale: "Cốt lõi là giúp các em học từ sai lầm!" },
+            { q: "Kỷ luật tích cực có cần quy tắc không?", options: ["Không", "Có, rõ ràng", "Tùy giáo viên", "Tùy học sinh"], correct: 1, rationale: "Quy tắc giúp chúng ta biết giới hạn an toàn." },
+            { q: "Đúng hay sai: Kỷ luật tích cực là không cần kỷ luật học sinh.", options: ["Đúng", "Sai"], correct: 1, rationale: "Kỷ luật vẫn cần thiết nhưng dưới dạng hướng dẫn." },
+            { q: "Kỷ luật tích cực KHÔNG bao gồm điều nào sau đây?", options: ["Tôn trọng", "Lắng nghe", "Xúc phạm", "Hỗ trợ"], correct: 2, rationale: "Xúc phạm sẽ làm tổn thương trái tim em." },
+            { q: "Ai là trung tâm của kỷ luật tích cực?", options: ["Giáo viên", "Phụ huynh", "Học sinh", "Nội quy"], correct: 2, rationale: "Mọi thứ đều xoay quanh sự phát triển của em." },
+            { q: "Mục tiêu cuối cùng của kỷ luật tích cực là gì?", options: ["Học sinh sợ lỗi", "Học sinh tiến bộ", "Lớp học im lặng", "Phạt cho đủ"], correct: 1, rationale: "Sự tiến bộ của em là niềm vui của lớp học!" },
+            { q: "Khi HS đi học muộn, cách nào phù hợp nhất?", options: ["Ghi sổ", "Phê bình", "Trao đổi riêng", "Mời PH ngay"], correct: 2, rationale: "Trao đổi riêng để lắng nghe nguyên nhân từ em." },
+            { q: "Khi HS nói chuyện riêng, GV nên làm gì trước tiên?", options: ["La mắng", "Nhắc nhở nhẹ", "Trừ điểm", "Đuổi ra ngoài"], correct: 1, rationale: "Nhắc nhở nhẹ là cách để em tự điều chỉnh." },
+            { q: "Kỷ luật tích cực giúp HS phát triển kỹ năng nào?", options: ["Né tránh lỗi", "Kiểm soát cảm xúc", "Chống đối", "Phụ thuộc"], correct: 1, rationale: "Làm chủ cảm xúc là chìa khóa thành công!" },
+            { q: "Thông tư 19/2025 nhấn mạnh điều gì?", options: ["Phạt nghiêm", "Giáo dục phục hồi", "Ghi sổ nhiều hơn", "Tăng kỷ luật cứng"], correct: 1, rationale: "Phục hồi là hàn gắn những sai sót." },
+            { q: "Đúng hay sai: Kỷ luật tích cực làm HS yếu đi.", options: ["Đúng", "Sai"], correct: 1, rationale: "Nhận lỗi và sửa lỗi giúp em mạnh mẽ hơn." },
+            { q: "Khi HS được lắng nghe, các em sẽ:", options: ["Chống đối hơn", "Hợp tác hơn", "Coi thường kỷ luật", "Lơ là học tập"], correct: 1, rationale: "Lắng nghe giúp chúng ta xích lại gần nhau." },
+            { q: "Điều quan trọng nhất sau khi HS mắc lỗi là gì?", options: ["Phạt ngay", "Ghi biên bản", "Giúp HS sửa lỗi", "Thông báo trước lớp"], correct: 2, rationale: "Sửa lỗi là cách để em trưởng thành." },
+            { q: "HS vi phạm nội quy, điều gì nên làm đầu tiên?", options: ["Phạt", "La mắng", "Hỏi nguyên nhân", "Ghi sổ"], correct: 2, rationale: "Hiểu nguyên nhân để có giải pháp đúng đắn." },
+            { q: "HS sửa lỗi tốt, GV nên:", options: ["Bỏ qua", "Khen ngợi", "Phạt tiếp", "Nhắc lỗi cũ"], correct: 1, rationale: "Khen ngợi là món quà ý nghĩa nhất!" },
+            { q: "Kỷ luật tích cực giúp lớp học trở nên:", options: ["Căng thẳng", "Áp lực", "An toàn, thân thiện", "Nghiêm khắc"], correct: 2, rationale: "Nơi chúng ta cảm thấy an toàn để lớn lên." },
+            { q: "Khi bị nhắc nhở riêng, HS thường:", options: ["Dễ tiếp thu hơn", "Xấu hổ hơn", "Tức giận hơn", "Chống đối"], correct: 0, rationale: "Sự tinh tế giúp em không bị mặc cảm." },
+            { q: "Đúng hay sai: Kỷ luật tích cực giúp HS dám nhận lỗi.", options: ["Đúng", "Sai"], correct: 0, rationale: "Dám nhận lỗi là một lòng dũng cảm!" },
+            { q: "Điều nào sau đây KHÔNG phải là kỷ luật tích cực?", options: ["Trao đổi riêng", "Lắng nghe", "Bêu tên trước lớp", "Hỗ trợ"], correct: 2, rationale: "Bêu tên chỉ gây ra tổn thương mà thôi." },
+            { q: "Thông báo đúng nhất về kỷ luật tích cực là:", options: ["Kỷ luật để sợ", "Kỷ luật để phạt", "Kỷ luật để trưởng thành", "Kỷ luật để im lặng"], correct: 2, rationale: "Vì em sinh ra để trưởng thành!" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let canAnswer = true;
+        let studentName = "";
+        let submitted = false;
+
+        function startGame() {
+            const nameInput = document.getElementById('student-name');
+            studentName = nameInput.value.trim();
+            
+            if (!studentName) {
+                document.getElementById('name-error').classList.remove('hidden');
+                nameInput.classList.add('border-red-300');
+                return;
+            }
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('display-name').innerText = `Học sinh: ${studentName}`;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const q = questions[currentQuestion];
+            document.getElementById('question-count').innerText = `Câu hỏi: ${currentQuestion + 1}/${questions.length}`;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('feedback').classList.add('hidden');
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-gray-100 hover:bg-green-50 hover:border-green-300 transition-all font-medium text-gray-700";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(index, btn) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            
+            const q = questions[currentQuestion];
+            const feedbackDiv = document.getElementById('feedback');
+            const feedbackText = document.getElementById('feedback-text');
+            feedbackDiv.classList.remove('hidden');
+            
+            if (index === q.correct) {
+                score++;
+                btn.classList.add('correct-btn');
+                feedbackText.innerHTML = `<span class="text-green-600 font-bold">⭐ Chính xác!</span> ${q.rationale}`;
+                feedbackDiv.className = "mt-6 p-4 rounded-xl bg-green-50 border border-green-200";
+            } else {
+                btn.classList.add('wrong-btn');
+                const buttons = document.querySelectorAll('#options-container button');
+                buttons[q.correct].classList.add('correct-btn');
+                feedbackText.innerHTML = `<span class="text-red-600 font-bold">🌱 Em hãy lưu ý:</span> ${q.rationale}`;
+                feedbackDiv.className = "mt-6 p-4 rounded-xl bg-red-50 border border-red-200";
+            }
+            
+            document.getElementById('score-display').innerText = `Điểm: ${score} 🌱`;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                sendDataAndFinish();
+            }
+        }
+
+        function sendDataAndFinish() {
+            // Hiển thị trạng thái đang lưu dữ liệu
+            document.getElementById('saving-loader').classList.remove('hidden');
+            
+            // Gán giá trị vào form ngầm
+            document.getElementById('form-name').value = studentName;
+            document.getElementById('form-score').value = `${score}/${questions.length}`;
+            
+            // Bắt đầu gửi dữ liệu
+            submitted = true;
+            document.getElementById('google-form').submit();
+
+            // Timeout để đảm bảo chuyển cảnh kể cả khi iframe không load kịp (do CORS)
+            setTimeout(() => {
+                if(submitted) handleAfterSubmit();
+            }, 1200);
+        }
+
+        function handleAfterSubmit() {
+            submitted = false;
+            document.getElementById('saving-loader').classList.add('hidden');
+            showResult();
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('final-student-name').innerText = `Chúc mừng em, ${studentName}!`;
+            document.getElementById('final-score').innerText = `Em đạt: ${score}/${questions.length} điểm 🌱`;
+            
+            let message = "";
+            let icon = "🏆";
+            
+            if (score <= 10) {
+                message = "Cảm ơn em đã tham gia hành trình. Hãy tiếp tục tìm hiểu về kỷ luật tích cực để cùng xây dựng lớp học hạnh phúc nhé!";
+                icon = "🌱";
+            } else {
+                message = "Tuyệt vời! Em đã hiểu rất rõ về kỷ luật tích cực. Hãy lan tỏa tinh thần này đến bạn bè nhé!";
+                icon = "🌈";
+            }
+            
+            document.getElementById('result-message').innerText = message;
+            document.getElementById('result-icon').innerText = icon;
+        }
+    </script>
+</body>
+</html>
